@@ -20,9 +20,9 @@
     });
     return svg.querySelectorAll('polygon');
   }
-  // логотип в шапке: o как буква (вариант B)
+  // логотип в шапке: образец alena — охра, три грани света, четыре PLANE
   document.querySelectorAll('[data-ring]').forEach(function(svg){
-    draw(svg,168,27,4,[C.ochre,C.text,C.text,C.text,C.text,C.text,C.text,C.text],C.night);
+    draw(svg,216.6,46,3,[C.ochre,C.light,C.light,C.light,C.plane,C.plane,C.plane,C.plane],C.night);
   });
   // большой знак: грани тёмные, загораются по очереди
   document.querySelectorAll('[data-mark]').forEach(function(svg){

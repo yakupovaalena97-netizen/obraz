@@ -14,9 +14,9 @@ a{color:inherit}
 .skip{position:absolute;left:-999px}.skip:focus{left:12px;top:12px;background:var(--ochre);color:var(--night);padding:8px 12px;z-index:9}
 :focus-visible{outline:2px solid var(--ochre);outline-offset:3px}
 
-/* wordmark: o = знак, высота строчных Tektur */
+/* логотип по образцу alena: o высотой с «b», кольцо 0,21 высоты знака */
 .wm{font-family:var(--tek);font-size:28px;line-height:1;text-decoration:none;letter-spacing:-.01em;display:inline-flex;align-items:baseline;white-space:nowrap}
-.wm .o{width:.56em;height:.56em;margin-right:.055em;flex:none}
+.wm .o{width:.722em;height:.722em;margin-right:.036em;flex:none;position:relative;top:.008em}
 
 .top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-top:24px;padding-bottom:24px}
 .top nav{display:flex;gap:20px;font-size:15px}
