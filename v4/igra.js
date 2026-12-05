@@ -31,7 +31,7 @@ function d9(v){return Math.round(clamp(v)*9);}
 function enc(p){var w=p.who?p.who.v.map(d9).join(''):'x';var t=[p.day.warm,p.day.heavy,p.day.complex,p.day.sharp,p.day.novelty].map(d9).join('');return w+'.'+t+MK.indexOf(p.day.motive);}
 function dec(s){var m=/^(x|\d{5})\.(\d{5})(\d)$/.exec(s||'');if(!m)return null;
   var who=m[1]==='x'?null:mkWho(m[1].split('').map(function(c){return +c/9;}));var t=m[2].split('').map(function(c){return +c/9;});
-  return {who:who,day:{warm:t[0],heavy:t[1],complex:t[2],sharp:t[3],novelty:t[4],motive:MK[+m[3]]||'water'}};}
+  return {who:who,day:{warm:t[0],heavy:t[1],complex:t[2],sharp:t[3],novelty:t[4],motive:MK[+m[3]]||'water',wname:wname(t[0],t[1])}};}
 function hashArgs(){var o={};location.hash.replace(/^#/,'').split('&').forEach(function(kv){var i=kv.indexOf('=');if(i>0)o[kv.slice(0,i)]=decodeURIComponent(kv.slice(i+1));});return o;}
 function base(){return location.href.split('#')[0];}
 
@@ -100,8 +100,11 @@ function intro(){
   else h+='<p class="label mono">игра</p><h1 class="q">'+(S.who?'с возвращением, '+S.who.type:'восемь ходов, восемь граней')+'</h1>';
   if(S.who){h+='<p class="hint">твой негатив уже есть: '+S.who.name+', '+S.who.temp+'. сегодня только 3 хода: погода, узор, карта</p><div class="row"><button class="btn" id="go3">начать: 3 хода</button><button class="ghost-sm" id="re">пройти «кто ты» заново</button></div>';}
   else{h+='<p class="hint">сначала «кто ты»: 5 картинок, один раз. потом «куда сегодня»: 3 хода. около четырёх минут, без регистрации</p><div class="row"><button class="btn" id="go8">начать</button><button class="ghost-sm" id="go3">только 3 хода, без «кто ты»</button></div>';}
+  var pend=albAll().filter(function(a){return !a.review&&exById(a.id);})[0];
+  if(pend)h+='<div class="box"><p class="label mono">альбом</p><p style="margin:0 0 12px">«'+exById(pend.id).t+'» ещё не проявлена. пять коротких ответов — и будет отпечаток</p><button class="ghost-sm" id="pend">проявить впечатление</button></div>';
   h+='<p class="note-s mono">каждый ход зажигает грань знака. охра наверху горит всегда</p>';
   show(h);
+  var pd=$('#pend');if(pd)pd.onclick=function(){impression(exById(pend.id),[]);};
   var g8=$('#go8');if(g8)g8.onclick=function(){S.tmp={};who1();};
   var re=$('#re');if(re)re.onclick=function(){S.who=null;S.tmp={};setProg(0);who1();};
   $('#go3').onclick=function(){if(!S.who)S.skipWho=true;weather();};
@@ -204,7 +207,7 @@ function why(p,e){var d=p.day,out=[];
     var ok=ph.filter(function(q){return Math.abs(q[1]-.5)>=.15&&(q[1]-.5)*(v[q[0]]-.5)>0;}).map(function(q){return {q:q,v:Math.abs(q[1]-.5)+Math.abs(v[q[0]]-.5)};}).sort(function(a,c){return c.v-a.v;});
     if(ok.length){var b=ok[0].q;out.push('негатив '+p.who.type+': '+(b[1]>.5?b[2]:b[3]));}}
   return out;}
-function ranked(){var ps=[{who:S.who,day:S.day}].concat(S.others),alb=load(LS_ALB)||[];
+function ranked(){var ps=[{who:S.who,day:S.day}].concat(S.others),alb=albAll().map(function(a){return a.id;});
   var list=EX.filter(function(e){return new Date(e.to)>=TODAY;}).filter(function(e){return S.filter==='free'?e.free:S.filter==='pk'?e.pk:true;}).map(function(e){
     var each=ps.map(function(p){return scoreOne(p,e);}),s=Math.min.apply(null,each.map(function(x){return x.s;}));
     return {e:e,s:s,each:each,rank:s+(alb.indexOf(e.id)<0?.05:0)};}).sort(function(a,b){return b.rank-a.rank;});
@@ -234,24 +237,106 @@ function results(){
 function share(url,what){var m=$('#msg');
   if(navigator.share){navigator.share({title:'obraz',text:'проявим общий кадр?',url:url}).catch(function(){});return;}
   if(navigator.clipboard)navigator.clipboard.writeText(url).then(function(){m.textContent=what+' скопирована';},function(){m.textContent=url;});else m.textContent=url;}
-function detail(r){var e=r.e,alb=load(LS_ALB);
+function detail(r){var e=r.e;
   var el=document.createElement('div');el.className='sheet';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label',e.t);
   el.innerHTML='<div><div class="row" style="justify-content:space-between"><span class="pct mono" style="color:var(--light);font-family:var(--tek);font-size:32px">'+Math.round(r.s*100)+'%</span><button class="ghost-sm" id="cls">закрыть</button></div><h3>'+e.t+'</h3><p class="mono" style="color:var(--mute);margin:0">'+e.v+' · '+e.d+' · '+e.p+(e.pk?' · пушкинская карта':'')+'</p><p>'+e.about+'</p><p class="label mono" style="margin:18px 0 4px">почему твоё</p><ul class="why-list">'+why({who:S.who,day:S.day},e).map(function(t){return '<li>'+t+'</li>';}).join('')+'</ul>'
    +(r.each.length>1?'<p class="mono" style="color:var(--mute)">совпадение у каждого: '+r.each.map(function(x){return Math.round(x.s*100)+'%';}).join(' · ')+'</p>':'')
    +'<p class="mono" style="color:var(--mute)">из чего процент: сегодня '+Math.round(r.each[0].today*100)+'% · мотив '+Math.round(r.each[0].mot*100)+'%'+(r.each[0].who!=null?' · кто ты '+Math.round(r.each[0].who*100)+'%':'')+'</p>'
-   +'<div class="row" style="margin-top:18px"><a class="btn" href="https://'+e.q+'" target="_blank" rel="noopener">сайт музея и билеты</a><a class="ghost-sm" href="https://yandex.ru/maps/?text='+encodeURIComponent(e.v)+'" target="_blank" rel="noopener">как добраться</a><button class="ghost-sm" id="been">'+(alb&&alb.indexOf(e.id)>=0?'уже в альбоме':'я был(а): в альбом')+'</button></div><p class="note-s mono" id="m2" role="status"></p></div>';
+   +'<div class="row" style="margin-top:18px"><button class="btn" id="gd">аудиогид по выставке</button><a class="ghost-sm" href="https://'+e.q+'" target="_blank" rel="noopener">сайт музея и билеты</a><a class="ghost-sm" href="https://yandex.ru/maps/?text='+encodeURIComponent(e.v)+'" target="_blank" rel="noopener">как добраться</a><button class="ghost-sm" id="been">'+(albGet(e.id)&&albGet(e.id).review?'впечатление в альбоме':'я был(а): проявить впечатление')+'</button></div><p class="note-s mono">аудиогид: вступление и три остановки. надень наушники уже в зале</p></div>';
   document.body.appendChild(el);var prev=document.activeElement;$('#cls',el).focus();
   function close(){el.remove();if(prev)prev.focus();}
   $('#cls',el).onclick=close;el.addEventListener('click',function(ev){if(ev.target===el)close();});el.addEventListener('keydown',function(ev){if(ev.key==='Escape')close();});
-  $('#been',el).onclick=function(){var a=load(LS_ALB);if(!a){if(!confirmAlbum($('#m2',el)))return;a=[];}if(a.indexOf(e.id)<0)a.push(e.id);store(LS_ALB,a);this.textContent='в альбоме · '+a.length+' из 8';};}
-function confirmAlbum(m){if(m.dataset.ok)return true;m.dataset.ok=1;m.textContent='альбом — по желанию, как вход в аккаунт. в этом прототипе он хранится только в твоём браузере, удалить можно одной кнопкой. нажми ещё раз, чтобы сохранить';return false;}
-function album(){var a=load(LS_ALB)||[],items=a.map(function(id){return EX.filter(function(e){return e.id===id;})[0];}).filter(Boolean);
+  $('#gd',el).onclick=function(){el.remove();guide(e,0,[]);};
+  $('#been',el).onclick=function(){el.remove();var a=albGet(e.id);if(a&&a.review)return printView(e,a,false);impression(e,[]);};}
+/* ---------- альбом: хранится только в браузере, по согласию ---------- */
+var LS_OK='obraz-album-ok';
+function albAll(){var a=load(LS_ALB)||[];return a.map(function(x){return typeof x==='string'?{id:x}:x;});}
+function albGet(id){return albAll().filter(function(x){return x.id===id;})[0]||null;}
+function albPut(entry){var a=albAll().filter(function(x){return x.id!==entry.id;});a.push(entry);store(LS_ALB,a);}
+function exById(id){return EX.filter(function(e){return e.id===id;})[0];}
+
+/* ---------- аудиогид ---------- */
+var synth=window.speechSynthesis;
+function ruVoice(){if(!synth)return null;var v=synth.getVoices().filter(function(x){return /^ru/i.test(x.lang);});return v.filter(function(x){return /Milena|Irina|Google|Yandex/i.test(x.name);})[0]||v[0]||null;}
+function speak(parts,onend){if(!synth){onend&&onend();return;}synth.cancel();var i=0;
+  (function next(){if(i>=parts.length){onend&&onend();return;}var u=new SpeechSynthesisUtterance(parts[i++]);u.lang='ru-RU';var v=ruVoice();if(v)u.voice=v;u.rate=.92;u.onend=function(){setTimeout(next,700);};u.onerror=function(){};synth.speak(u);})();}
+function guideScript(e,k){var g=GUIDE[e.id];
+  if(k===0)return ['Это obraz. Ты на выставке '+e.t.replace(/[«»]/g,'')+'.',g.story,'На этой выставке три остановки. Иди медленно. Когда дойдёшь до следующей, нажми «дальше» или просто продолжай слушать.'];
+  var st=g.stops[k-1],q=st[1].split(/[.?]\s/);return ['Остановка '+['один','два','три'][k-1]+'. '+st[0]+'.',st[1],'Не торопись. Побудь здесь, сколько захочется.'];}
+function guide(e,k,feel){var g=GUIDE[e.id],n=g.stops.length,title=k===0?'вступление':g.stops[k-1][0];
+  setProg(Math.min(8,k*2+2),'аудиогид');
+  var txt=guideScript(e,k).join(' ');
+  show('<p class="label mono">путь по выставке · '+(k===0?'вступление':'остановка '+k+' из '+n)+'</p><h1 class="q">'+title+'</h1><p class="mono" style="color:var(--mute);margin:0 0 20px">'+e.t+'</p>'
+   +'<div class="player"><button class="play" id="pl" aria-label="слушать">▶</button><div><p class="mono" style="margin:0;color:var(--light)" id="st">наушники надеты? нажми и слушай</p><div class="dots">'+[0,1,2,3].map(function(i){return '<i class="'+(i<=k?'on':'')+'"></i>';}).join('')+'</div></div></div>'
+   +'<details class="box"><summary class="mono">текст остановки</summary><p style="margin:12px 0 0">'+txt+'</p></details>'
+   +(k>0?'<p class="label mono" style="margin-top:24px">что здесь чувствуешь? можно не отвечать</p><div class="chips" id="fl">'+FEEL.map(function(f){return '<button class="chip" data-f="'+f+'" aria-pressed="'+(feel[k-1]===f)+'">'+f+'</button>';}).join('')+'</div>':'')
+   +'<div class="row next">'+(k>0?'<button class="ghost-sm" id="bk">назад</button>':'')+'<button class="btn" id="nx">'+(k<n?'дальше: остановка '+(k+1):'выйти и проявить впечатление')+'</button></div>'
+   +'<p class="note-s mono">в рабочей версии здесь записанный голос куратора или актёра. сейчас читает голос браузера: если его нет, открой текст остановки</p>');
+  var playing=false,pl=$('#pl'),st=$('#st');
+  function stop(){if(synth)synth.cancel();playing=false;pl.textContent='▶';pl.setAttribute('aria-label','слушать');}
+  pl.onclick=function(){if(playing)return stop();if(!synth){st.textContent='в этом браузере нет голоса: открой текст ниже';return;}
+    playing=true;pl.textContent='❚❚';pl.setAttribute('aria-label','пауза');st.textContent='звучит · '+title;speak(guideScript(e,k),function(){stop();st.textContent=k<n?'дойди до следующей остановки и нажми «дальше»':'это всё. выйди, когда захочешь';});};
+  $$('#fl .chip').forEach(function(b){b.onclick=function(){var on=b.getAttribute('aria-pressed')==='true';$$('#fl .chip').forEach(function(x){x.setAttribute('aria-pressed','false');});if(!on){b.setAttribute('aria-pressed','true');feel[k-1]=b.dataset.f;}else feel[k-1]=null;};});
+  var bk=$('#bk');if(bk)bk.onclick=function(){stop();guide(e,k-1,feel);};
+  $('#nx').onclick=function(){stop();if(k<n){guide(e,k+1,feel);setTimeout(function(){$('#pl').click();},300);}else impression(e,feel);};}
+
+/* ---------- отпечаток впечатления ---------- */
+function impression(e,feel){var path=GUIDE[e.id].stops.map(function(s){return s[0];}),R={feel:(feel||[]).filter(Boolean),held:[],miss:[]};
+  setProg(8,'впечатление');
+  var grid='<div class="wgrid">'+WN.map(function(row,r){return row.map(function(nm,c){return '<button class="chip" data-r="'+r+'" data-c="'+c+'" aria-pressed="false" style="background:'+wcol(1-(c+.5)/3,(r+.5)/3)+'">'+nm+'</button>';}).join('');}).join('')+'</div>';
+  var words=R.feel.concat(FEEL.filter(function(f){return R.feel.indexOf(f)<0;}));
+  show('<p class="label mono">проявить впечатление · '+e.t+'</p><h1 class="q">пять коротких ответов</h1><p class="hint">из них соберётся отпечаток и рецензия на уровне чувств. меньше минуты</p>'
+   +'<p class="label mono">1 · какая погода внутри после выставки?</p>'+grid
+   +'<p class="label mono" style="margin-top:28px">2 · одно слово о выставке</p><div class="chips" id="wd">'+words.map(function(f){return '<button class="chip" data-v="'+f+'" aria-pressed="false">'+f+'</button>';}).join('')+'</div><input id="wdx" class="txt" maxlength="24" placeholder="или своё слово" aria-label="своё слово">'
+   +'<p class="label mono" style="margin-top:28px">3 · что задержало взгляд?</p><div class="chips" id="hd">'+path.concat(['свет','цвет','пространство','люди','текст на стенах']).map(function(f){return '<button class="chip" data-v="'+f+'" aria-pressed="false">'+f+'</button>';}).join('')+'</div>'
+   +'<p class="label mono" style="margin-top:28px">4 · что не откликнулось?</p><div class="chips" id="ms">'+MISS.map(function(f){return '<button class="chip" data-v="'+f+'" aria-pressed="false">'+f+'</button>';}).join('')+'</div>'
+   +'<p class="label mono" style="margin-top:28px">5 · узнал(а) себя в этой выставке?</p><div class="chips" id="rc">'+[1,2,3,4,5].map(function(i){return '<button class="chip" data-v="'+i+'" aria-pressed="false">'+i+(i===1?' · нет':i===5?' · очень':'')+'</button>';}).join('')+'</div>'
+   +'<div class="row next"><button class="btn" id="nx" disabled>проявить отпечаток</button></div>');
+  function need(){$('#nx').disabled=!(R.after&&(R.word)&&R.rec);}
+  $$('.wgrid .chip').forEach(function(b){b.onclick=function(){$$('.wgrid .chip').forEach(function(x){x.setAttribute('aria-pressed','false');});b.setAttribute('aria-pressed','true');var r=+b.dataset.r,c=+b.dataset.c;R.after={n:WN[r][c],w:1-(c+.5)/3,h:(r+.5)/3};need();};});
+  $$('#wd .chip').forEach(function(b){b.onclick=function(){$$('#wd .chip').forEach(function(x){x.setAttribute('aria-pressed','false');});b.setAttribute('aria-pressed','true');R.word=b.dataset.v;$('#wdx').value='';need();};});
+  $('#wdx').oninput=function(){var v=this.value.trim().toLowerCase();if(v){$$('#wd .chip').forEach(function(x){x.setAttribute('aria-pressed','false');});R.word=v;}need();};
+  function multi(id,key){$$('#'+id+' .chip').forEach(function(b){b.onclick=function(){var on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',on);var a=R[key],v=b.dataset.v;if(on)a.push(v);else a.splice(a.indexOf(v),1);};});}
+  multi('hd','held');multi('ms','miss');
+  $$('#rc .chip').forEach(function(b){b.onclick=function(){$$('#rc .chip').forEach(function(x){x.setAttribute('aria-pressed','false');});b.setAttribute('aria-pressed','true');R.rec=+b.dataset.v;need();};});
+  $('#nx').onclick=function(){if(S.day.wname)R.before={n:S.day.wname,w:S.day.warm,h:S.day.heavy};R.date=new Date().toISOString().slice(0,10);R.col=personal();var entry={id:e.id,review:R};printView(e,entry,true);};}
+function wcol(w,h){var hue=w>.5?28:205,sat=Math.round(25+Math.abs(w-.5)*80),l=Math.round(58-h*36);return 'hsl('+hue+','+sat+'%,'+l+'%)';}
+function reviewLines(e,R){var L=[];
+  if(R.before){var dw=R.after.w-R.before.w,dh=R.after.h-R.before.h,fx=Math.abs(dw)<.2&&Math.abs(dh)<.2?'выставка совпала с настроением':dw>=.2?'выставка согрела':dw<=-.2?'выставка остудила и прояснила':dh<=-.2?'стало легче':'осталась тяжесть, о которой хочется думать';
+    L.push('до выставки — «'+R.before.n+'», после — «'+R.after.n+'»: '+fx);}
+  else L.push('после выставки внутри — «'+R.after.n+'»');
+  L.push('одно слово: '+R.word);
+  if(R.feel.length)L.push('по пути: '+R.feel.join(' → '));
+  if(R.held.length)L.push('задержало взгляд: '+R.held.join(', '));
+  if(R.miss.length)L.push(R.miss.indexOf('всё откликнулось')>=0?'откликнулось всё':'не откликнулось: '+R.miss.join(', '));
+  L.push('узнавание: '+R.rec+' из 5');return L;}
+function drawPrint(cv,e,R){var x=cv.getContext('2d'),W=1080,H=1350;cv.width=W;cv.height=H;
+  x.fillStyle=C.paper;x.fillRect(0,0,W,H);
+  var g=x.createLinearGradient(60,60,1020,780);g.addColorStop(0,wcol(R.before?R.before.w:R.after.w,R.before?R.before.h:R.after.h));g.addColorStop(1,wcol(R.after.w,R.after.h));x.fillStyle=g;x.fillRect(60,60,960,720);
+  for(var i=0;i<9000;i++){x.fillStyle='rgba(255,255,255,'+(Math.random()*.08)+')';x.fillRect(60+Math.random()*960,60+Math.random()*720,2,2);}
+  var pts=ringPts(260,62);pts.forEach(function(p,i){x.beginPath();p.split(' ').forEach(function(q,j){var a=q.split(',');var X=+a[0]+410,Y=+a[1]+290;j?x.lineTo(X,Y):x.moveTo(X,Y);});x.closePath();x.fillStyle=i===0?C.ochre:(i<=R.rec?(R.col||C.light):'rgba(3,5,8,.35)');x.fill();});
+  x.fillStyle=C.night;x.font='300 46px Geologica, sans-serif';wrap(x,e.t,60,860,960,54,2);
+  x.font='26px "IBM Plex Mono", monospace';x.fillStyle='#3a3a46';var y=990;reviewLines(e,R).forEach(function(l){y=wrap(x,l,60,y,960,36,3)+10;});
+  x.font='22px "IBM Plex Mono", monospace';x.fillStyle='#6b6878';x.fillText('obraz · отпечаток · '+R.date,60,1300);}
+function wrap(x,t,X,Y,maxW,lh,maxL){var w=t.split(' '),line='',n=0;for(var i=0;i<w.length;i++){var test=line?line+' '+w[i]:w[i];if(x.measureText(test).width>maxW&&line){x.fillText(line,X,Y);Y+=lh;line=w[i];if(++n>=maxL-1){line=w.slice(i).join(' ');break;}}else line=test;}x.fillText(line,X,Y);return Y+lh;}
+function printView(e,entry,fresh){var R=entry.review;setProg(8,'отпечаток');
+  show('<p class="label mono">отпечаток впечатления</p><div class="neg"><canvas id="pc" style="width:100%;max-width:360px;height:auto" aria-label="отпечаток впечатления"></canvas><div><h1 class="q" style="font-size:32px">'+e.t+'</h1><p class="label mono" style="margin-top:16px">рецензия на уровне чувств</p><ul class="why-list" style="color:var(--text)">'+reviewLines(e,R).map(function(l){return '<li>'+l+'</li>';}).join('')+'</ul>'
+   +'<div class="row next">'+(fresh?'<button class="btn" id="sv">сохранить в альбом</button>':'')+'<button class="ghost-sm" id="dl">скачать картинку</button><button class="ghost-sm" data-go="album">альбом</button>'+(fresh?'':'<button class="ghost-sm" id="re">ответить заново</button>')+'</div><p class="note-s mono" id="m4" role="status"></p></div></div>');
+  var cv=$('#pc');var go=function(){drawPrint(cv,e,R);};if(document.fonts&&document.fonts.ready)document.fonts.ready.then(go);else go();
+  $('#dl').onclick=function(){var a=document.createElement('a');a.download='obraz-'+e.id+'.png';a.href=cv.toDataURL('image/png');a.click();};
+  var sv=$('#sv');if(sv)sv.onclick=function(){var m=$('#m4');if(!load(LS_OK)){if(!m.dataset.ok){m.dataset.ok=1;m.textContent='альбом — по желанию, как вход в аккаунт. в прототипе он хранится только в этом браузере, удалить можно одной кнопкой. нажми ещё раз, чтобы сохранить';return;}store(LS_OK,1);}
+    albPut(entry);sv.disabled=true;m.textContent='в альбоме · '+albAll().length+' из 8';};
+  var re=$('#re');if(re)re.onclick=function(){impression(e,R.feel);};
+  bindGo();}
+function album(){var items=albAll().filter(function(a){return exById(a.id);});
   setProg(Math.min(8,items.length),'альбом');
-  show('<p class="label mono">альбом</p><h1 class="q">'+items.length+' из 8 отпечатков</h1><p class="hint">каждая выставка, на которой ты был(а), зажигает грань обложки. восемь — и кадр проявлен</p><svg id="cov" class="mark" style="max-width:200px;margin-bottom:24px"></svg>'+(items.length?'<div class="album">'+items.map(function(e){return '<div class="print">'+photo(e)+'<span class="t" style="font-size:15px">'+e.t+'</span><span class="meta">'+e.v.split(',')[0]+'</span></div>';}).join('')+'</div>':'<p class="hint">пока пусто. отметь «я был(а)» в карточке выставки</p>')
+  show('<p class="label mono">альбом</p><h1 class="q">'+items.length+' из 8 отпечатков</h1><p class="hint">каждая выставка зажигает грань обложки. восемь — и кадр проявлен. нажми на отпечаток, чтобы перечитать рецензию</p><svg id="cov" class="mark" style="max-width:200px;margin-bottom:24px"></svg>'
+   +(items.length?'<div class="album">'+items.map(function(a,i){var e=exById(a.id);return '<button class="print" data-i="'+i+'">'+(a.review?'<span class="ph" style="display:block;background:linear-gradient(135deg,'+wcol(a.review.before?a.review.before.w:a.review.after.w,a.review.before?a.review.before.h:a.review.after.h)+','+wcol(a.review.after.w,a.review.after.h)+')"></span>':photo(e))+'<span class="t" style="font-size:15px">'+e.t+'</span><span class="why">'+(a.review?'«'+a.review.word+'» · узнавание '+a.review.rec+'/5':'впечатление ещё не проявлено')+'</span></button>';}).join('')+'</div>':'<p class="hint">пока пусто. после выставки нажми «я был(а): проявить впечатление» в её карточке</p>')
    +'<div class="row next"><button class="btn" id="play">к игре</button><button class="ghost-sm" id="del">удалить всё с этого устройства</button></div><p class="note-s mono" id="m3" role="status"></p>');
   ring($('#cov'),fillsFor(Math.min(8,items.length)),400,100);
+  $$('.album .print').forEach(function(b){b.onclick=function(){var a=items[+b.dataset.i],e=exById(a.id);if(a.review)printView(e,a,false);else impression(e,[]);};});
   $('#play').onclick=function(){S.day.motive?results():intro();};
-  $('#del').onclick=function(){store(LS_ALB,null);store(LS_NEG,null);$('#m3').textContent='альбом и негатив удалены';setTimeout(album,600);};}
+  $('#del').onclick=function(){store(LS_ALB,null);store(LS_NEG,null);store(LS_OK,null);$('#m3').textContent='альбом и негатив удалены';setTimeout(album,600);};}
 function bindGo(){$$('[data-go=album]').forEach(function(a){a.onclick=function(ev){ev.preventDefault();album();};});}
 bindGo();
 window.addEventListener('hashchange',function(){if(location.hash==='#album')album();});
