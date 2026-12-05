@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>obraz — площадкам: как выставка попадает в подборку</title>
+<meta name="description" content="Obraz подбирает выставки Москвы по тому, как ты видишь: несколько минут визуальной игры, и под каждой выставкой объяснение, почему она твоя.">
+<meta name="theme-color" content="#030508">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geologica:wght@200;300;400&family=IBM+Plex+Mono:wght@400&family=Tektur:wght@400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23030508'/%3E%3Cpath d='M30 12h40l-6 14H36z' fill='%23C69732'/%3E%3Cpath d='M30 12 12 30v40l18 18h40l18-18V30L70 12' fill='none' stroke='%23E8E4F0' stroke-width='12' stroke-linejoin='miter'/%3E%3C/svg%3E">
+</head>
+<link rel="stylesheet" href="game.css">
+</head>
+<body>
+<a class="skip" href="#main">к содержанию</a>
+<header class="top wrap">
+  <a class="wm" href="./" aria-label="obraz, на главную"><svg class="o" data-ring viewBox="0 0 216.6 216.6" aria-hidden="true"></svg>braz</a>
+  <nav aria-label="Разделы"><a href="igra.html">игра</a><a href="#path">путь</a><a href="#passport">паспорт</a></nav>
+</header>
+<main id="main">
+<section class="wrap" style="padding-top:48px">
+  <p class="label mono">площадкам</p>
+  <h1 class="q" style="max-width:18ch">ваша выставка попадёт к тем, кто в ней узнает себя</h1>
+  <p class="hint">музей, галерея или выставочный зал заполняет паспорт выставки. obraz сравнивает его с ответами людей в игре и показывает выставку тем, у кого совпадение выше. место в подборке купить нельзя: только совпадение</p>
+</section>
+<section id="path" class="wrap" style="padding-top:48px">
+  <p class="label mono">01 / путь площадки</p>
+  <ol class="steps">
+    <li><span class="num">01</span><b>заявка</b><span>название, контакт, выставка. редактор obraz открывает кабинет</span></li>
+    <li><span class="num">02</span><b>основное</b><span>даты, адрес, часы, цена, пушкинская карта, ссылка на билеты, возраст</span></li>
+    <li><span class="num">03</span><b>описание</b><span>2–3 предложения без терминов: что увидишь, какое настроение, кому понравится</span></li>
+    <li><span class="num">04</span><b>фото залов</b><span>10–20 снимков. obraz сам считает тепло, тяжесть и сложность. попробуйте ниже</span></li>
+    <li><span class="num">05</span><b>шкалы куратора</b><span>пять ползунков и два мотива из пяти</span></li>
+    <li><span class="num">06</span><b>проверка</b><span>редактор-искусствовед сверяет шкалы с фото и текстом, 1–2 дня</span></li>
+    <li><span class="num">07</span><b>в подборках</b><span>с даты открытия выставка участвует в расчёте</span></li>
+    <li><span class="num">08</span><b>статистика</b><span>сколько раз в подборках, на каком месте, сколько переходов к билетам, какие настроения приходят. только общие цифры</span></li>
+    <li><span class="num">09</span><b>закрытие</b><span>после последнего дня выставка уходит из расчёта и остаётся в альбомах посетителей</span></li>
+  </ol>
+</section>
+<section id="passport" class="wrap" style="padding-top:72px">
+  <p class="label mono">02 / паспорт выставки · попробуйте</p>
+  <h2>загрузите фото залов</h2>
+  <p class="hint">фото обрабатываются прямо в браузере и никуда не отправляются</p>
+  <input type="file" id="files" accept="image/*" multiple class="ghost-sm" style="max-width:100%" aria-label="фото залов выставки">
+  <div id="photos" class="album" style="margin-top:18px"></div>
+  <div class="box" id="auto" hidden>
+    <p class="label mono">считает obraz</p>
+    <div class="bars" id="autobars"></div>
+    <details><summary class="mono">как считается</summary>
+      <p class="note-s">каждый пиксель переводится в цвет CIELAB: светлота L*, насыщенность C*, оттенок h. <b>тепло</b> по формуле Ou и Luo (2004): −0,5 + 0,02·C*<sup>1,07</sup>·cos(h − 50°). <b>тяжесть</b> по той же работе: −2,1 + 0,05·(100 − L*). <b>сложность</b>: доля резких переходов яркости (контуров) и то, насколько плохо снимок сжимается в jpeg. всё переводится в шкалу 0–1. в рабочем сервисе шкала считается относительно всех выставок сезона</p>
+    </details>
+  </div>
+  <div class="box">
+    <p class="label mono">отмечает куратор</p>
+    <div id="cur"></div>
+    <p class="label mono" style="margin-top:18px">мотивы: главный и второй</p>
+    <div class="chips" id="mots"></div>
+  </div>
+  <div class="box">
+    <p class="label mono">кому выставка выйдет первой</p>
+    <p id="who" class="hint" style="margin:0"></p>
+  </div>
+</section>
+<section class="start wrap"><a class="btn" href="igra.html">открыть игру посетителя</a></section>
+</main>
+<footer class="foot wrap mono"><span>obraz · дипломный проект · 2026</span><span>паспорт — демонстрация, данные не сохраняются</span></footer>
+<script src="obraz.js"></script>
+<script src="ex.js"></script>
+<script>
+(function(){
+var P={warm:.5,heavy:.5,complex:.5,novelty:.5,event:.5,social:.5,nav:.5,sharp:.3,m:['water','loupe']};
+var CUR=[['novelty','классика','эксперимент'],['event','тихий зал','событие, людно'],['social','смотреть одному','идти вместе, истории людей'],['nav','лабиринт','понятный маршрут'],['sharp','спокойная тема','острая тема']];
+function $(s){return document.querySelector(s);}
+function bar(n,v){return '<div class="bar"><span>'+n+'</span><i><b style="width:'+Math.round(v*100)+'%"></b></i></div>';}
+$('#cur').innerHTML=CUR.map(function(c){return '<label style="display:block;margin:10px 0"><span class="mono" style="color:var(--mute)">'+c[1]+' ↔ '+c[2]+'</span><input type="range" min="0" max="100" value="'+P[c[0]]*100+'" data-k="'+c[0]+'"></label>';}).join('');
+document.querySelectorAll('#cur input').forEach(function(r){r.oninput=function(){P[r.dataset.k]=r.value/100;who();};});
+var mk=Object.keys(MOTIVES);
+function mots(){$('#mots').innerHTML=mk.map(function(k){var i=P.m.indexOf(k);return '<button class="chip" data-k="'+k+'" aria-pressed="'+(i>=0)+'">'+MOTIVES[k].n+' — '+MOTIVES[k].v+(i===0?' · главный':i===1?' · второй':'')+'</button>';}).join('');
+  document.querySelectorAll('#mots .chip').forEach(function(b){b.onclick=function(){var k=b.dataset.k,i=P.m.indexOf(k);if(i>=0)P.m.splice(i,1);else{P.m.unshift(k);P.m=P.m.slice(0,2);}mots();who();};});}
+mots();
+var WN=[['солнце','лёгкий ветер','иней'],['тёплый вечер','туман','снег'],['зной','гроза','метель']];
+function who(){var w=WN[Math.min(2,Math.floor(P.heavy*3))][Math.min(2,Math.floor((1-P.warm)*3))];
+  var pat=P.complex>.6?'сложный узор':P.complex<.4?'простой узор':'узор средней сложности';
+  var nov=P.novelty>.6?'ползунок ближе к «новому»':P.novelty<.4?'ползунок ближе к «знакомому»':'ползунок посередине';
+  var t=(P.novelty>.5?'люди, открытые новому':'люди, которые любят знакомое')+(P.event>.5?' и людные события':' и тихие залы');
+  $('#who').innerHTML='тем, кто сегодня выбрал погоду <b>«'+w+'»</b>, '+pat+', карту <b>«'+(MOTIVES[P.m[0]]||{n:'—'}).n+'»</b> и '+nov+'. по «кто ты» ближе всего '+t+'.';}
+who();
+// анализ фото
+function lab(r,g,b){function f(c){c/=255;return c>.04045?Math.pow((c+.055)/1.055,2.4):c/12.92;}r=f(r);g=f(g);b=f(b);
+  var x=(r*.4124+g*.3576+b*.1805)/.95047,y=r*.2126+g*.7152+b*.0722,z=(r*.0193+g*.1192+b*.9505)/1.08883;
+  function h(t){return t>.008856?Math.cbrt(t):7.787*t+16/116;}x=h(x);y=h(y);z=h(z);return [116*y-16,500*(x-y),200*(y-z)];}
+function analyse(img){var W=160,H=Math.round(160*img.height/img.width),cv=document.createElement('canvas');cv.width=W;cv.height=H;var c=cv.getContext('2d');c.drawImage(img,0,0,W,H);
+  var d=c.getImageData(0,0,W,H).data,wc=0,hl=0,n=0,L=new Float32Array(W*H);
+  for(var i=0,p=0;i<d.length;i+=4,p++){var l=lab(d[i],d[i+1],d[i+2]),C=Math.hypot(l[1],l[2]),hh=Math.atan2(l[2],l[1]);
+    wc+=-.5+.02*Math.pow(C,1.07)*Math.cos(hh-50*Math.PI/180);hl+=-2.1+.05*(100-l[0]);L[p]=l[0];n++;}
+  var edges=0;for(var y=1;y<H-1;y++)for(var x=1;x<W-1;x++){var k=y*W+x,gx=L[k+1]-L[k-1],gy=L[k+W]-L[k-W];if(Math.hypot(gx,gy)>12)edges++;}
+  var jpg=cv.toDataURL('image/jpeg',.7).length*.75/(W*H);
+  return {warm:Math.max(0,Math.min(1,(wc/n+.6)/1.6)),heavy:Math.max(0,Math.min(1,(hl/n+2.1)/5)),complex:Math.max(0,Math.min(1,.5*Math.min(1,edges/(W*H)*3)+.5*Math.min(1,(jpg-.15)/1.1)))};}
+var res=[];
+$('#files').onchange=function(e){res=[];$('#photos').innerHTML='';Array.prototype.slice.call(e.target.files,0,20).forEach(function(f){var url=URL.createObjectURL(f),img=new Image();img.onload=function(){var a=analyse(img);res.push(a);
+  var div=document.createElement('div');div.className='print';div.innerHTML='<img src="'+url+'" alt="" style="width:100%;aspect-ratio:4/3;object-fit:cover"><span class="mono" style="font-size:12px">тепло '+a.warm.toFixed(2)+' · тяжесть '+a.heavy.toFixed(2)+' · сложность '+a.complex.toFixed(2)+'</span>';$('#photos').appendChild(div);
+  ['warm','heavy','complex'].forEach(function(k){P[k]=res.reduce(function(s,r){return s+r[k];},0)/res.length;});
+  $('#auto').hidden=false;$('#autobars').innerHTML=bar('тепло · '+P.warm.toFixed(2),P.warm)+bar('тяжесть · '+P.heavy.toFixed(2),P.heavy)+bar('сложность · '+P.complex.toFixed(2),P.complex)+'<p class="mono note-s" style="margin:0">среднее по '+res.length+' фото. не согласны — редактор проверит</p>';who();};img.src=url;});};
+})();
+</script>
+</body>
+</html>
