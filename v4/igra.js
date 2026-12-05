@@ -257,7 +257,13 @@ function exById(id){return EX.filter(function(e){return e.id===id;})[0];}
 
 /* ---------- аудиогид ---------- */
 var synth=window.speechSynthesis;
-function ruVoice(){if(!synth)return null;var v=synth.getVoices().filter(function(x){return /^ru/i.test(x.lang);});return v.filter(function(x){return /Milena|Irina|Google|Yandex/i.test(x.name);})[0]||v[0]||null;}
+function ruVoice(){if(!synth)return null;var v=synth.getVoices().filter(function(x){return /^ru/i.test(x.lang);});
+  // лучшие голоса первыми: премиум и улучшенные голоса macOS/iOS, нейросетевые голоса Edge, Google
+  var rank=[/premium|премиум/i,/enhanced|улучш/i,/natural|neural|online/i,/google/i,/milena|милена/i];
+  for(var i=0;i<rank.length;i++){var f=v.filter(function(x){return rank[i].test(x.name);})[0];if(f)return f;}return v[0]||null;}
+/* если в папке audio/ есть записанный голос (id-0.mp3 … id-3.mp3), играет он; иначе читает голос браузера */
+var curAudio=null;
+function playFile(e,k,onend,onfail){if(!(window.AUDIO&&AUDIO[e.id]))return onfail();if(curAudio){curAudio.pause();}var a=new Audio('audio/'+e.id+'-'+k+'.mp3');curAudio=a;a.onended=onend;a.onerror=onfail;var pr=a.play();if(pr&&pr.catch)pr.catch(onfail);}
 function speak(parts,onend){if(!synth){onend&&onend();return;}synth.cancel();var i=0;
   (function next(){if(i>=parts.length){onend&&onend();return;}var u=new SpeechSynthesisUtterance(parts[i++]);u.lang='ru-RU';var v=ruVoice();if(v)u.voice=v;u.rate=.92;u.onend=function(){setTimeout(next,700);};u.onerror=function(){};synth.speak(u);})();}
 function guideScript(e,k){var g=GUIDE[e.id];
@@ -273,9 +279,11 @@ function guide(e,k,feel){var g=GUIDE[e.id],n=g.stops.length,title=k===0?'вст�
    +'<div class="row next">'+(k>0?'<button class="ghost-sm" id="bk">назад</button>':'')+'<button class="btn" id="nx">'+(k<n?'дальше: остановка '+(k+1):'выйти и проявить впечатление')+'</button></div>'
    +'<p class="note-s mono">в рабочей версии здесь записанный голос куратора или актёра. сейчас читает голос браузера: если его нет, открой текст остановки</p>');
   var playing=false,pl=$('#pl'),st=$('#st');
-  function stop(){if(synth)synth.cancel();playing=false;pl.textContent='▶';pl.setAttribute('aria-label','слушать');}
-  pl.onclick=function(){if(playing)return stop();if(!synth){st.textContent='в этом браузере нет голоса: открой текст ниже';return;}
-    playing=true;pl.textContent='❚❚';pl.setAttribute('aria-label','пауза');st.textContent='звучит · '+title;speak(guideScript(e,k),function(){stop();st.textContent=k<n?'дойди до следующей остановки и нажми «дальше»':'это всё. выйди, когда захочешь';});};
+  function stop(){if(synth)synth.cancel();if(curAudio){curAudio.pause();curAudio=null;}playing=false;pl.textContent='▶';pl.setAttribute('aria-label','слушать');}
+  pl.onclick=function(){if(playing)return stop();
+    playing=true;pl.textContent='❚❚';pl.setAttribute('aria-label','пауза');st.textContent='звучит · '+title;
+    var done=function(){stop();st.textContent=k<n?'дойди до следующей остановки и нажми «дальше»':'это всё. выйди, когда захочешь';};
+    playFile(e,k,done,function(){curAudio=null;if(!playing)return;if(!synth){st.textContent='в этом браузере нет голоса: открой текст ниже';return;}speak(guideScript(e,k),done);});};
   $$('#fl .chip').forEach(function(b){b.onclick=function(){var on=b.getAttribute('aria-pressed')==='true';$$('#fl .chip').forEach(function(x){x.setAttribute('aria-pressed','false');});if(!on){b.setAttribute('aria-pressed','true');feel[k-1]=b.dataset.f;}else feel[k-1]=null;};});
   var bk=$('#bk');if(bk)bk.onclick=function(){stop();guide(e,k-1,feel);};
   $('#nx').onclick=function(){stop();if(k<n){guide(e,k+1,feel);setTimeout(function(){$('#pl').click();},300);}else impression(e,feel);};}
